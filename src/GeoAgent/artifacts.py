@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import configuration
+from .geoview_result_bridge import current_thread_id
 
 
 class ArtifactError(RuntimeError):
@@ -49,6 +50,7 @@ def publish(kind: str, message: str, **payload) -> str:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     manifest = {
+        "thread_id": current_thread_id(),
         "run_id": run_id,
         "status": "ok",
         "error": None,
