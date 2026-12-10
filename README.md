@@ -15,11 +15,37 @@ GeoAgent is the AI assistant built into [GeoView](https://github.com/geo-kit/Geo
 | `run_simulation_in_geoview` | Runs simulation using JutulDarcy simulator |
 | `prepare_optimization_in_geoview` | Requests and fills in NPV optimization parameters and opens the Optimization tab |
 
-## Privacy
+## Reservoir workflows
 
-The agent cannot open a shell, execute code, or change a file on your disk. It reads
-directory listings, not the contents of a deck. Everything it writes lands in one place,
-GeoView's artifact directory, as JSON.
+One assistant also provides two controlled calculation workflows for a loaded
+ECLIPSE `.DATA` model:
+
+- **Forecast:** choose a calendar horizon, continue the final scheduled controls,
+  or request supported well closures, injection rates and producer BHP changes.
+  Review the draft and explicitly confirm before calculation. The published
+  forecast appears in GeoView; follow-up questions use the saved results.
+- **Optimization:** compare constant producer BHP targets (`bhp_grid` or
+  `bhp_refine`), or optimize monthly BHP, injection rates and producer oil rates
+  (`bhp_adjoint`) for cumulative oil or discounted NPV. Supply the objective,
+  horizon, bounds and any required economics. Review the approval card before
+  calculation; results are reported in chat and controls are not applied to the deck.
+
+Examples: "Prepare a three-month forecast with the final controls unchanged";
+"Compare PROD1 BHP from 395 to 410 bar for field cumulative oil over one month".
+Filling GeoView's optimization form and running a Workflow optimization remain
+separate actions. Ordinary simulation still runs the original schedule in GeoView.
+Finding and loading `.hdf5` models remains supported by the basic GeoView tools.
+
+An active workflow keeps its own tools and state until completion or an explicit
+handoff. The basic tools are never available inside a computational workflow.
+
+## Data access
+
+Basic tools browse directory names and publish GeoView commands. Calculation
+workflows additionally read the loaded deck and its INCLUDE files and execute
+bundled calculation code through JutulDarcy. They write results in GeoView's
+artifact directory; they do not overwrite source decks or execute model-generated
+shell commands or scripts.
 
 ## Getting started
 
@@ -35,6 +61,14 @@ your-workspace/
 ```
 
 Anywhere else works too, as long as `GEOVIEW_AGENT_DIR` points at it.
+
+Install the agent's Python dependencies in its own `.venv`. Calculations require
+Julia and the JutulDarcy dependencies of the Python `jutuldarcy` package; its first
+initialization may need package downloads. Optimization also uses the Julia project
+shipped with GeoCode (`geocode/bin/Project.toml`), either in a sibling GeoCode checkout
+or installed in GeoView's Python environment. GeoView supplies that interpreter via
+`GEOKIT_GEOVIEW_PYTHON`. Prepare GeoView/GeoCode's Julia project using their installation
+instructions before calculating. No Julia initialization occurs when the graph is imported.
 
 ## Configuration
 
@@ -63,14 +97,19 @@ it:
 GeoView checks that pointer once a second and routes the manifest by its `type` field.
 Writing the pointer last keeps GeoView from picking up a half-finished request.
 
-For this agent the `type` is always a request — `load_model`, `run_simulation`, or
-`optimization_setup`. It never writes results back, because it computes nothing itself.
+Basic requests retain the types `load_model`, `run_simulation`, and
+`optimization_setup`. Forecasts publish `field_states` with the validated states
+artifact and source identity. Publications carry the owning conversation's
+`thread_id`; GeoView rejects publications from another conversation. Optimization
+uses the existing approval/resume protocol and reports its result in chat.
+Update GeoView together with this agent: the public profile now sends structured
+`runtime_context` rather than the old text-only preamble.
 
 To add a capability, add a `type` on both sides.
 
 ## Development
 
-Requires Python 3.13 and [uv](https://docs.astral.sh/uv/). From this directory:
+Requires Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). From this directory:
 
 ```bash
 uv venv && uv pip install -e . --group dev
@@ -93,5 +132,5 @@ imports (`from GeoAgent.configuration import ...`).
 
 ## Need more features?
 
-GeoAgent serves as a baseline AI agent for basic workflows.
+GeoAgent provides basic GeoView actions and controlled reservoir workflows.
 For advanced capabilities — such as automated code generation and execution based on user prompts — please contact us to request access.

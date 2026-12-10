@@ -5,7 +5,7 @@
   "graphs": {
     "GeoAgent": {
       "path": "./src/GeoAgent/graph.py:graph",
-      "description": "Assistant that operates GeoView: inspects the loaded reservoir model, loads models, starts simulations and prepares optimization runs."
+      "description": "GeoView assistant with isolated forecast and optimization workflows."
     }
   },
   "env": ".env"

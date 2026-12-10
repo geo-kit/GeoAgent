@@ -8,9 +8,13 @@ and .env covers standalone runs.
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
 from dotenv import load_dotenv
+from langchain_core.messages import BaseMessage
+from langchain_core.runnables import RunnableConfig
+from langchain_core.tools import BaseTool
 
 load_dotenv()
 
@@ -80,6 +84,22 @@ def result_dir() -> Path | None:
     "Directory GeoView watches for artifacts, or None when running detached."
     raw = os.environ.get("GEOVIEW_RESULT_DIR", "").strip()
     return Path(raw) if raw else None
+
+
+def load_configured_model(config: RunnableConfig, tools: Sequence[BaseTool]):
+    """Use the public agent's provider configuration in every isolated scenario."""
+    model = load_chat_model()
+    return model.bind_tools(tools) if tools else model
+
+
+def get_message_text(message: BaseMessage) -> str:
+    """Read text from plain or provider-specific content blocks."""
+    content = message.content
+    if isinstance(content, str):
+        return content
+    return "".join(
+        block if isinstance(block, str) else block.get("text", "") for block in content
+    ).strip()
 
 
 def model_roots() -> list[Path]:
